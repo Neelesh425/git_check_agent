@@ -1,0 +1,5 @@
+{"t": 0.0, "kind": "GOAL", "msg": "Review my repo for code quality issues"}
+{"t": 0.0, "kind": "INFO", "msg": "brain: offline-rule-based (simulated LLM) | tools: analyze_code, calculator, fetch_url, github_download, github_repo_info, list_files, python_exec, read_file, web_search, write_file"}
+{"t": 0.0, "kind": "PLAN", "msg": "plan v1 - 0 step(s)"}
+{"t": 0.0, "kind": "CLARIFY", "msg": "cannot start - ambiguous goal: Which repository should I review? The goal contains no GitHub URL (offline mode only understands 'review/audit this GitHub repo' goals; configure an LLM key for open-ended goals)."}
+{"t": 0.0, "kind": "REPORT", "msg": "status=needs_clarification | steps 0/0 done | 0 tool calls, 0 retries, 0 failed calls"}

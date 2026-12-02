@@ -1,0 +1,5 @@
+[+  0.00s] [GOAL   ] Review my repo for code quality issues
+[+  0.00s] [INFO   ] brain: offline-rule-based (simulated LLM) | tools: analyze_code, calculator, fetch_url, github_download, github_repo_info, list_files, python_exec, read_file, web_search, write_file
+[+  0.00s] [PLAN   ] plan v1 - 0 step(s)
+[+  0.00s] [CLARIFY] cannot start - ambiguous goal: Which repository should I review? The goal contains no GitHub URL (offline mode only understands 'review/audit this GitHub repo' goals; configure an LLM key for open-ended goals).
+[+  0.00s] [REPORT ] status=needs_clarification | steps 0/0 done | 0 tool calls, 0 retries, 0 failed calls

@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 790" width="1120" height="790" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>
+<rect width="1120" height="790" fill="#ffffff"/>
+<text x="30" y="32" font-size="20" font-weight="bold" fill="#222">Agent architecture and control flow</text>
+<rect x="30" y="70" width="200" height="70" rx="8" fill="#fff6e5" stroke="#b7791f" stroke-width="1.5"/>
+<text x="40" y="89" font-size="13" font-weight="bold" fill="#1b2a41">User goal</text>
+<text x="40" y="106" font-size="11.5" fill="#333">natural language, via CLI</text>
+<text x="40" y="123" font-size="11.5" fill="#333">python -m agent.cli "..."</text>
+<rect x="30" y="500" width="215" height="200" rx="8" fill="#f3ecfb" stroke="#6b3fa0" stroke-width="1.5"/>
+<text x="40" y="519" font-size="13" font-weight="bold" fill="#1b2a41">LLM brain (swappable)</text>
+<text x="40" y="536" font-size="11.5" fill="#333">plan / act / replan / synthesize</text>
+<text x="40" y="553" font-size="11.5" fill="#333"></text>
+<text x="40" y="570" font-size="11.5" fill="#333">- AnthropicBackend (API key)</text>
+<text x="40" y="587" font-size="11.5" fill="#333">- OpenAICompatBackend</text>
+<text x="40" y="604" font-size="11.5" fill="#333">   (OpenAI, Groq, Ollama, ...)</text>
+<text x="40" y="621" font-size="11.5" fill="#333">- OfflineLLM: rule-based stub</text>
+<text x="40" y="638" font-size="11.5" fill="#333">   (no key; simulated, labelled)</text>
+<rect x="275" y="50" width="545" height="715" rx="8" fill="#fbfbfb" stroke="#888" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="285" y="69" font-size="13" font-weight="bold" fill="#1b2a41">Agent core  (agent/core.py)</text>
+<rect x="300" y="95" width="495" height="66" rx="8" fill="#eef3fb" stroke="#2c5aa0" stroke-width="1.5"/>
+<text x="310" y="114" font-size="13" font-weight="bold" fill="#1b2a41">1  PLAN</text>
+<text x="310" y="131" font-size="11.5" fill="#333">decompose goal into steps (tool hint + success criteria + assumptions)</text>
+<text x="310" y="148" font-size="11.5" fill="#333">ambiguous goal?  stop and ask a clarifying question</text>
+<rect x="300" y="190" width="495" height="330" rx="8" fill="#f4f9f4" stroke="#2f855a" stroke-width="1.5"/>
+<text x="310" y="209" font-size="13" font-weight="bold" fill="#1b2a41">2  EXECUTE each step  (budget: calls per step, retries, total calls)</text>
+<rect x="320" y="240" width="200" height="64" rx="8" fill="#ffffff" stroke="#2f855a" stroke-width="1.5"/>
+<text x="330" y="259" font-size="13" font-weight="bold" fill="#1b2a41">ACT</text>
+<text x="330" y="276" font-size="11.5" fill="#333">LLM picks tool + args,</text>
+<text x="330" y="293" font-size="11.5" fill="#333">or finish_step / give_up</text>
+<rect x="570" y="240" width="200" height="64" rx="8" fill="#ffffff" stroke="#2f855a" stroke-width="1.5"/>
+<text x="580" y="259" font-size="13" font-weight="bold" fill="#1b2a41">TOOL RUNNER</text>
+<text x="580" y="276" font-size="11.5" fill="#333">fault injector (optional)</text>
+<text x="580" y="293" font-size="11.5" fill="#333">then tool.run(args)</text>
+<rect x="570" y="340" width="200" height="64" rx="8" fill="#ffffff" stroke="#2f855a" stroke-width="1.5"/>
+<text x="580" y="359" font-size="13" font-weight="bold" fill="#1b2a41">VALIDATE + RETRY</text>
+<text x="580" y="376" font-size="11.5" fill="#333">schema check on result</text>
+<text x="580" y="393" font-size="11.5" fill="#333">transient error: backoff retry</text>
+<rect x="320" y="340" width="200" height="64" rx="8" fill="#ffffff" stroke="#2f855a" stroke-width="1.5"/>
+<text x="330" y="359" font-size="13" font-weight="bold" fill="#1b2a41">OBSERVE</text>
+<text x="330" y="376" font-size="11.5" fill="#333">result or error is stored</text>
+<text x="330" y="393" font-size="11.5" fill="#333">in step memory + trace</text>
+<rect x="320" y="430" width="450" height="70" rx="8" fill="#fff5f5" stroke="#c0392b" stroke-width="1.5"/>
+<text x="330" y="449" font-size="13" font-weight="bold" fill="#1b2a41">SELF-CORRECT</text>
+<text x="330" y="466" font-size="11.5" fill="#333">failed / unexpected result goes back to ACT as 'last_error':</text>
+<text x="330" y="483" font-size="11.5" fill="#333">change args, switch tool (e.g. analyze_code -> python_exec), or give_up</text>
+<line x1="520" y1="272" x2="570" y2="272" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="670" y1="304" x2="670" y2="340" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="570" y1="372" x2="520" y2="372" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="420" y1="340" x2="420" y2="304" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="420" y1="430" x2="420" y2="404" stroke="#c0392b" stroke-width="1.6" marker-end="url(#r)"/>
+<rect x="300" y="555" width="235" height="76" rx="8" fill="#eef3fb" stroke="#2c5aa0" stroke-width="1.5"/>
+<text x="310" y="574" font-size="13" font-weight="bold" fill="#1b2a41">3  REPLAN (on failed step)</text>
+<text x="310" y="591" font-size="11.5" fill="#333">abort | keep plan | new steps</text>
+<text x="310" y="608" font-size="11.5" fill="#333">non-critical failures degrade,</text>
+<text x="310" y="625" font-size="11.5" fill="#333">critical ones stop honestly</text>
+<rect x="560" y="555" width="235" height="76" rx="8" fill="#eef3fb" stroke="#2c5aa0" stroke-width="1.5"/>
+<text x="570" y="574" font-size="13" font-weight="bold" fill="#1b2a41">4  SYNTHESIZE</text>
+<text x="570" y="591" font-size="11.5" fill="#333">findings, recommendations,</text>
+<text x="570" y="608" font-size="11.5" fill="#333">limitations, confidence</text>
+<text x="570" y="625" font-size="11.5" fill="#333">(always runs, even on failure)</text>
+<rect x="300" y="665" width="495" height="70" rx="8" fill="#fff6e5" stroke="#b7791f" stroke-width="1.5"/>
+<text x="310" y="684" font-size="13" font-weight="bold" fill="#1b2a41">5  FINAL REPORT</text>
+<text x="310" y="701" font-size="11.5" fill="#333">report.json + report.md: goal, plan, every tool call, failures and</text>
+<text x="310" y="718" font-size="11.5" fill="#333">recoveries, findings, limitations, run metrics (+ exit code)</text>
+<line x1="547" y1="161" x2="547" y2="190" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="400" y1="520" x2="400" y2="555" stroke="#c0392b" stroke-width="1.6" marker-end="url(#r)"/>
+<text x="408" y="542" font-size="11" fill="#c0392b" font-style="italic">step failed</text>
+<line x1="535" y1="593" x2="560" y2="593" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="678" y1="631" x2="678" y2="665" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="300" y1="593" x2="285" y2="593" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="785" y1="520" x2="700" y2="555" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="690" y="545" font-size="11" fill="#444" font-style="italic">all steps processed</text>
+<line x1="330" y1="555" x2="330" y2="520" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="262" y="538" font-size="11" fill="#444" font-style="italic">continue</text>
+<line x1="230" y1="105" x2="300" y2="122" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="245" y1="600" x2="275" y2="600" stroke="#6b3fa0" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="845" y="70" width="245" height="330" rx="8" fill="#eefaf3" stroke="#2f855a" stroke-width="1.5"/>
+<text x="855" y="89" font-size="13" font-weight="bold" fill="#1b2a41">Tool registry</text>
+<text x="855" y="106" font-size="11" fill="#333">github_repo_info   (REST metadata)</text>
+<text x="855" y="123" font-size="11" fill="#333">github_download    (codeload zip)</text>
+<text x="855" y="140" font-size="11" fill="#333">list_files</text>
+<text x="855" y="157" font-size="11" fill="#333">read_file / write_file</text>
+<text x="855" y="174" font-size="11" fill="#333">analyze_code      (AST static scan)</text>
+<text x="855" y="191" font-size="11" fill="#333">calculator         (safe AST eval)</text>
+<text x="855" y="208" font-size="11" fill="#333">python_exec        (subprocess, timeout)</text>
+<text x="855" y="225" font-size="11" fill="#333">web_search         (DuckDuckGo)</text>
+<text x="855" y="242" font-size="11" fill="#333">fetch_url          (SSRF-guarded)</text>
+<text x="855" y="259" font-size="11" fill="#333"></text>
+<text x="855" y="276" font-size="11" fill="#333">all paths confined to the run workspace</text>
+<rect x="845" y="425" width="245" height="95" rx="8" fill="#fff5f5" stroke="#c0392b" stroke-width="1.5"/>
+<text x="855" y="444" font-size="13" font-weight="bold" fill="#1b2a41">Fault injector (--inject-fault)</text>
+<text x="855" y="461" font-size="11.5" fill="#333">timeout | http500 | error |</text>
+<text x="855" y="478" font-size="11.5" fill="#333">garbage | empty   (count or *)</text>
+<text x="855" y="495" font-size="11.5" fill="#333">used to demo recovery on demand</text>
+<rect x="845" y="545" width="245" height="120" rx="8" fill="#f3ecfb" stroke="#6b3fa0" stroke-width="1.5"/>
+<text x="855" y="564" font-size="13" font-weight="bold" fill="#1b2a41">Tracer</text>
+<text x="855" y="581" font-size="11.5" fill="#333">console + transcript.txt +</text>
+<text x="855" y="598" font-size="11.5" fill="#333">trace.jsonl: every GOAL, PLAN,</text>
+<text x="855" y="615" font-size="11.5" fill="#333">THINK, TOOL, OBS, RETRY, FAIL,</text>
+<text x="855" y="632" font-size="11.5" fill="#333">RECOVER, REPLAN, REPORT event</text>
+<line x1="770" y1="260" x2="845" y2="260" stroke="#444" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="790" y="252" font-size="11" fill="#444" font-style="italic">calls</text>
+<line x1="967" y1="425" x2="967" y2="400" stroke="#c0392b" stroke-width="1.6" marker-end="url(#r)"/>
+<line x1="845" y1="605" x2="820" y2="605" stroke="#6b3fa0" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="30" y="775" font-size="11" fill="#666">Solid arrows: control flow.  Red: failure path.  Dashed: supporting services (LLM calls, tracing).</text>
+</svg>

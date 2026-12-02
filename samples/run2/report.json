@@ -1,0 +1,231 @@
+{
+  "goal": "Audit https://github.com/jazzband/tablib and tell me the main code quality risks",
+  "status": "partial",
+  "brain": "offline-rule-based (simulated LLM)",
+  "assumptions": [
+    "Default branch snapshot is representative",
+    "Heuristic checks approximate, not replace, human review",
+    "Only the first 600 source files are analysed"
+  ],
+  "clarification_needed": null,
+  "plan_version": 1,
+  "steps": [
+    {
+      "id": "s1_metadata",
+      "title": "Fetch repository metadata",
+      "tool_hint": "github_repo_info",
+      "success_criteria": "Metadata object with full_name and pushed_at",
+      "status": "failed",
+      "rationale": "Language mix, licence and activity frame how to read the audit.",
+      "summary": "metadata unavailable (HTTP 403: rate limit exhausted (resets at epoch 1796211029); set GITHUB_TOKEN for a higher quota); it is optional for a code audit, so continue and take commit recency from the archive instead",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "github_repo_info",
+          "args": {
+            "url": "https://github.com/jazzband/tablib"
+          },
+          "ok": false,
+          "error": "HTTP 403: rate limit exhausted (resets at epoch 1796211029); set GITHUB_TOKEN for a higher quota",
+          "error_kind": "rate_limited",
+          "retries": 0,
+          "duration_s": 0.05
+        }
+      ]
+    },
+    {
+      "id": "s2_download",
+      "title": "Download source snapshot",
+      "tool_hint": "github_download",
+      "success_criteria": "repo_dir exists with >0 files",
+      "status": "done",
+      "rationale": "Static analysis needs the code locally; the archive endpoint avoids REST quota.",
+      "summary": "extracted 78 files to <workspace>/repos/jazzband__tablib/tablib-HEAD",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "github_download",
+          "args": {
+            "url": "https://github.com/jazzband/tablib"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.25
+        }
+      ]
+    },
+    {
+      "id": "s3_inventory",
+      "title": "Inventory files",
+      "tool_hint": "list_files",
+      "success_criteria": "Extension histogram and largest files",
+      "status": "done",
+      "rationale": "Know what languages/sizes are present before analysing.",
+      "summary": "78 files inventoried",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "list_files",
+          "args": {
+            "path": "<workspace>/repos/jazzband__tablib/tablib-HEAD"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": "s4_analysis",
+      "title": "Static code-quality analysis",
+      "tool_hint": "analyze_code",
+      "success_criteria": "files_analyzed > 0 with issue counts by category",
+      "status": "done",
+      "rationale": "Core of the audit: risky constructs, complexity, size, hygiene.",
+      "summary": "22 flagged items over 5643 LOC in 34 files (regex fallback)",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "analyze_code",
+          "args": {
+            "path": "<workspace>/repos/jazzband__tablib/tablib-HEAD"
+          },
+          "ok": false,
+          "error": "unexpected result: result is missing expected keys ['files_analyzed', 'loc', 'issues_total', 'by_category']",
+          "error_kind": "validation",
+          "retries": 0,
+          "duration_s": 0.0
+        },
+        {
+          "n": 2,
+          "tool": "analyze_code",
+          "args": {
+            "path": "<workspace>/repos/jazzband__tablib/tablib-HEAD"
+          },
+          "ok": false,
+          "error": "unexpected result: result is missing expected keys ['files_analyzed', 'loc', 'issues_total', 'by_category']",
+          "error_kind": "validation",
+          "retries": 0,
+          "duration_s": 0.0
+        },
+        {
+          "n": 3,
+          "tool": "python_exec",
+          "args": {
+            "code": "ROOT = '<workspace>/repos/jazzband__tablib/tablib-HEAD'\n\nimport os, re, json\nSKIP = {\".git\", \"node_modules\", \"venv\", \".venv\", \"__pycache__\"}\nPATTERNS = [(\"bare_except\", \"high\", re.compile(r\"^\\s*except\\s*:\")),\n            (\"eval_exec_use\", \"high\", re.compile(r\"(?<![\\w.])(eval|exec)\\(\")),\n            (\"todo_marker\", \"low\", re.compile(r\"\\b(TODO|FIXME|HACK|XXX)\\b\")),\n            (\"long_line\", \"low\", None)]\nfiles = loc = 0\ncats, sev, per, sample = {}, {}, {}, []\nfor dp, dns, fns in os.walk(ROOT):\n    dns[:] = [d for d in dns if d not in SKIP]\n    for fn in fns:\n        if not fn.endswith(\".py\"):\n            continue\n        rel = os.path.relpath(os.path.join(dp, fn), ROOT)\n        try:\n            lines = open(os.path.join(dp, fn), encoding=\"utf-8\", errors=\"replace\").read().splitlines()\n        except OSError:\n            continue\n        files += 1\n        for i, l in enumerate(lines, 1):\n            if l.strip():\n                loc += 1\n            for cat, sv, rx in PATTERNS:\n                if cat == \"eval_exec_use\" and \"test\" in rel.lower():\n                    continue  # eval() in tests is not a production risk\n                hit = (len(l) > 120) if rx is None else rx.search(l)\n                if hit:\n                    cats[cat] = cats.get(cat, 0) + 1\n                    sev[sv] = sev.get(sv, 0) + 1\n                    per[rel] = per.get(rel, 0) + 1\n                    if len(sample) < 12 and sv == \"high\":\n                        sample.append({\"file\": rel, \"line\": i, \"category\": cat, \"severity\": sv, \"message\": l.strip()[:80]})\nprint(json.dumps({\"files_analyzed\": files, \"python_files\": files, \"loc\": loc, \"functions_total\": 0,\n                  \"functions_complex\": 0, \"issues_total\": sum(cats.values()), \"by_category\": cats, \"by_severity\": sev,\n                  \"top_complex_functions\": [], \"worst_files\": [{\"file\": f, \"weighted_score\": s} for f, s in\n                  sorted(per.items(), key=lambda kv: -kv[1])[:5]], \"sample_issues\": sample, \"parse_errors\": [],\n                  \"note\": \"regex fallback: no AST checks (complexity, mutable defaults, docstrings)\"}))\n"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.03
+        }
+      ]
+    },
+    {
+      "id": "s5_metrics",
+      "title": "Quantify and normalise",
+      "tool_hint": "calculator",
+      "success_criteria": "issues_per_kloc, complex_function_pct, days_since_last_commit",
+      "status": "done",
+      "rationale": "Raw counts mislead; normalise per KLOC and compute staleness.",
+      "summary": "issues_per_kloc=3.9; days_since_last_commit=30.2",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "calculator",
+          "args": {
+            "expression": "round(22/(5643/1000), 2)",
+            "label": "issues_per_kloc"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.0
+        },
+        {
+          "n": 2,
+          "tool": "calculator",
+          "args": {
+            "expression": "days_since('2026-11-02T05:50:42+00:00')",
+            "label": "days_since_last_commit"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.0
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "executive_summary": "Analysed 34 source files (5,643 LOC) of jazzband/tablib: 22 flagged items (3.9 per KLOC), of which 0 high-severity. Latest commit is 30.2 days old.",
+    "findings": [
+      {
+        "title": "Open TODO/FIXME/HACK markers",
+        "severity": "low",
+        "evidence": "22 occurrence(s)",
+        "recommendation": "Triage into tracked issues or remove stale ones."
+      }
+    ],
+    "metrics": {
+      "issues_per_kloc": 3.9,
+      "days_since_last_commit": 30.2
+    },
+    "recommendations": [
+      "No high/medium findings; adopt a formatter + linter to keep it that way."
+    ],
+    "limitations": [
+      "Fetch repository metadata: failed - metadata unavailable (HTTP 403: rate limit exhausted (resets at epoch 1796211029); set GITHUB_TOKEN for a higher quota); it is optional for a code audit, so continue and take commit recency from the archive instead",
+      "Analysis used a regex-based fallback script: no AST checks (complexity, mutable defaults, docstrings, long functions).",
+      "Heuristic static analysis only; findings need human triage. Tests were not executed."
+    ],
+    "confidence": "low"
+  },
+  "failures": [
+    {
+      "step": "s1_metadata",
+      "tool": "github_repo_info",
+      "error": "HTTP 403: rate limit exhausted (resets at epoch 1796211029); set GITHUB_TOKEN for a higher quota",
+      "kind": "rate_limited"
+    },
+    {
+      "step": "s4_analysis",
+      "tool": "analyze_code",
+      "error": "unexpected result: result is missing expected keys ['files_analyzed', 'loc', 'issues_total', 'by_category']",
+      "kind": "validation"
+    },
+    {
+      "step": "s4_analysis",
+      "tool": "analyze_code",
+      "error": "unexpected result: result is missing expected keys ['files_analyzed', 'loc', 'issues_total', 'by_category']",
+      "kind": "validation"
+    }
+  ],
+  "recoveries": [
+    "s4_analysis recovered: 'python_exec' succeeded after earlier failure (unexpected result: result is missing expected keys ['files_analyzed', 'loc', 'issues_total)"
+  ],
+  "metrics": {
+    "steps_total": 5,
+    "steps_done": 4,
+    "steps_failed": 1,
+    "tool_calls": 8,
+    "retries": 0,
+    "failed_calls": 3,
+    "tools_used": {
+      "github_repo_info": 1,
+      "github_download": 1,
+      "list_files": 1,
+      "analyze_code": 2,
+      "python_exec": 1,
+      "calculator": 2
+    },
+    "wall_time_s": 0.34
+  }
+}

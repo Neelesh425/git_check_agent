@@ -1,0 +1,237 @@
+{
+  "goal": "Review https://github.com/psf/requests for code quality issues and suggest fixes",
+  "status": "partial",
+  "brain": "offline-rule-based (simulated LLM)",
+  "assumptions": [
+    "Default branch snapshot is representative",
+    "Heuristic checks approximate, not replace, human review",
+    "Only the first 600 source files are analysed"
+  ],
+  "clarification_needed": null,
+  "plan_version": 1,
+  "steps": [
+    {
+      "id": "s1_metadata",
+      "title": "Fetch repository metadata",
+      "tool_hint": "github_repo_info",
+      "success_criteria": "Metadata object with full_name and pushed_at",
+      "status": "failed",
+      "rationale": "Language mix, licence and activity frame how to read the audit.",
+      "summary": "metadata unavailable (HTTP 403: rate limit exhausted (resets at epoch 1796209860); set GITHUB_TOKEN for a higher quota); it is optional for a code audit, so continue and take commit recency from the archive instead",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "github_repo_info",
+          "args": {
+            "url": "https://github.com/psf/requests"
+          },
+          "ok": false,
+          "error": "HTTP 403: rate limit exhausted (resets at epoch 1796209860); set GITHUB_TOKEN for a higher quota",
+          "error_kind": "rate_limited",
+          "retries": 0,
+          "duration_s": 0.13
+        }
+      ]
+    },
+    {
+      "id": "s2_download",
+      "title": "Download source snapshot",
+      "tool_hint": "github_download",
+      "success_criteria": "repo_dir exists with >0 files",
+      "status": "done",
+      "rationale": "Static analysis needs the code locally; the archive endpoint avoids REST quota.",
+      "summary": "extracted 130 files to <workspace>/repos/psf__requests/requests-HEAD",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "github_download",
+          "args": {
+            "url": "https://github.com/psf/requests"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 1,
+          "duration_s": 1.43
+        }
+      ]
+    },
+    {
+      "id": "s3_inventory",
+      "title": "Inventory files",
+      "tool_hint": "list_files",
+      "success_criteria": "Extension histogram and largest files",
+      "status": "done",
+      "rationale": "Know what languages/sizes are present before analysing.",
+      "summary": "130 files inventoried",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "list_files",
+          "args": {
+            "path": "<workspace>/repos/psf__requests/requests-HEAD"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": "s4_analysis",
+      "title": "Static code-quality analysis",
+      "tool_hint": "analyze_code",
+      "success_criteria": "files_analyzed > 0 with issue counts by category",
+      "status": "done",
+      "rationale": "Core of the audit: risky constructs, complexity, size, hygiene.",
+      "summary": "101 flagged items over 9841 LOC in 37 files",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "analyze_code",
+          "args": {
+            "path": "<workspace>/repos/psf__requests/requests-HEAD"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.13
+        }
+      ]
+    },
+    {
+      "id": "s5_metrics",
+      "title": "Quantify and normalise",
+      "tool_hint": "calculator",
+      "success_criteria": "issues_per_kloc, complex_function_pct, days_since_last_commit",
+      "status": "done",
+      "rationale": "Raw counts mislead; normalise per KLOC and compute staleness.",
+      "summary": "issues_per_kloc=10.26; complex_function_pct=2.0; days_since_last_commit=37.0",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "calculator",
+          "args": {
+            "expression": "round(101/(9841/1000), 2)",
+            "label": "issues_per_kloc"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.0
+        },
+        {
+          "n": 2,
+          "tool": "calculator",
+          "args": {
+            "expression": "round(100*14/711, 1)",
+            "label": "complex_function_pct"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.0
+        },
+        {
+          "n": 3,
+          "tool": "calculator",
+          "args": {
+            "expression": "days_since('2026-10-26T10:14:40+00:00')",
+            "label": "days_since_last_commit"
+          },
+          "ok": true,
+          "error": null,
+          "error_kind": null,
+          "retries": 0,
+          "duration_s": 0.0
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "executive_summary": "Analysed 37 source files (9,841 LOC) of psf/requests: 101 flagged items (10.26 per KLOC), of which 0 high-severity. Latest commit is 37.0 days old.",
+    "findings": [
+      {
+        "title": "Functions with high cyclomatic complexity (>10)",
+        "severity": "medium",
+        "evidence": "14 occurrence(s); e.g. src/requests/adapters.py:307 - cert_verify() cyclomatic complexity 14; worst: build_digest_header() in src/requests/auth.py (complexity 23)",
+        "recommendation": "Split the worst offenders into smaller helpers and add tests first."
+      },
+      {
+        "title": "Very long functions (>60 lines)",
+        "severity": "medium",
+        "evidence": "12 occurrence(s); e.g. src/requests/adapters.py:634 - send() is 115 lines",
+        "recommendation": "Extract cohesive blocks into named helpers."
+      },
+      {
+        "title": "Very large source files (>1000 lines)",
+        "severity": "medium",
+        "evidence": "4 occurrence(s); e.g. src/requests/models.py:1 - 1184 lines in one file",
+        "recommendation": "Split by responsibility into modules."
+      },
+      {
+        "title": "Public functions without docstrings",
+        "severity": "low",
+        "evidence": "47 occurrence(s); e.g. src/requests/__init__.py:60 - public function check_compatibility() has no docstring",
+        "recommendation": "Document public API first; enforce with a linter (pydocstyle/ruff D rules)."
+      },
+      {
+        "title": "Open TODO/FIXME/HACK markers",
+        "severity": "low",
+        "evidence": "12 occurrence(s); e.g. src/requests/_types.py:60 - Buffer,  # TODO: move to collections.abc when Python >= 3.12",
+        "recommendation": "Triage into tracked issues or remove stale ones."
+      },
+      {
+        "title": "Lines longer than 120 characters",
+        "severity": "low",
+        "evidence": "12 occurrence(s); e.g. src/requests/api.py:29 - 139 chars",
+        "recommendation": "Adopt a formatter (black/ruff format) to normalise."
+      }
+    ],
+    "metrics": {
+      "issues_per_kloc": 10.26,
+      "complex_function_pct": 2.0,
+      "days_since_last_commit": 37.0
+    },
+    "recommendations": [
+      "Functions with high cyclomatic complexity (>10): Split the worst offenders into smaller helpers and add tests first.",
+      "Very long functions (>60 lines): Extract cohesive blocks into named helpers.",
+      "Very large source files (>1000 lines): Split by responsibility into modules."
+    ],
+    "limitations": [
+      "Fetch repository metadata: failed - metadata unavailable (HTTP 403: rate limit exhausted (resets at epoch 1796209860); set GITHUB_TOKEN for a higher quota); it is optional for a code audit, so continue and take commit recency from the archive instead",
+      "Heuristic static analysis only; findings need human triage. Tests were not executed."
+    ],
+    "confidence": "medium"
+  },
+  "failures": [
+    {
+      "step": "s1_metadata",
+      "tool": "github_repo_info",
+      "error": "HTTP 403: rate limit exhausted (resets at epoch 1796209860); set GITHUB_TOKEN for a higher quota",
+      "kind": "rate_limited"
+    }
+  ],
+  "recoveries": [],
+  "metrics": {
+    "steps_total": 5,
+    "steps_done": 4,
+    "steps_failed": 1,
+    "tool_calls": 7,
+    "retries": 1,
+    "failed_calls": 1,
+    "tools_used": {
+      "github_repo_info": 1,
+      "github_download": 1,
+      "list_files": 1,
+      "analyze_code": 1,
+      "calculator": 3
+    },
+    "wall_time_s": 1.7
+  }
+}

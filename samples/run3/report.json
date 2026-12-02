@@ -1,0 +1,133 @@
+{
+  "goal": "Review https://github.com/definitely-not-a-user-xyz/no-such-repo-404 for code quality",
+  "status": "failed",
+  "brain": "offline-rule-based (simulated LLM)",
+  "assumptions": [
+    "Default branch snapshot is representative",
+    "Heuristic checks approximate, not replace, human review",
+    "Only the first 600 source files are analysed"
+  ],
+  "clarification_needed": null,
+  "plan_version": 1,
+  "steps": [
+    {
+      "id": "s1_metadata",
+      "title": "Fetch repository metadata",
+      "tool_hint": "github_repo_info",
+      "success_criteria": "Metadata object with full_name and pushed_at",
+      "status": "failed",
+      "rationale": "Language mix, licence and activity frame how to read the audit.",
+      "summary": "metadata unavailable (HTTP 404 not found: https://api.github.com/repos/definitely-not-a-user-xyz/no-such-repo-404); it is optional for a code audit, so continue and take commit recency from the archive instead",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "github_repo_info",
+          "args": {
+            "url": "https://github.com/definitely-not-a-user-xyz/no-such-repo-404"
+          },
+          "ok": false,
+          "error": "HTTP 404 not found: https://api.github.com/repos/definitely-not-a-user-xyz/no-such-repo-404",
+          "error_kind": "not_found",
+          "retries": 0,
+          "duration_s": 0.22
+        }
+      ]
+    },
+    {
+      "id": "s2_download",
+      "title": "Download source snapshot",
+      "tool_hint": "github_download",
+      "success_criteria": "repo_dir exists with >0 files",
+      "status": "failed",
+      "rationale": "Static analysis needs the code locally; the archive endpoint avoids REST quota.",
+      "summary": "cannot obtain source: HTTP 404 not found: https://codeload.github.com/definitely-not-a-user-xyz/no-such-repo-404/zip/HEAD",
+      "calls": [
+        {
+          "n": 1,
+          "tool": "github_download",
+          "args": {
+            "url": "https://github.com/definitely-not-a-user-xyz/no-such-repo-404"
+          },
+          "ok": false,
+          "error": "HTTP 404 not found: https://codeload.github.com/definitely-not-a-user-xyz/no-such-repo-404/zip/HEAD",
+          "error_kind": "not_found",
+          "retries": 0,
+          "duration_s": 0.12
+        }
+      ]
+    },
+    {
+      "id": "s3_inventory",
+      "title": "Inventory files",
+      "tool_hint": "list_files",
+      "success_criteria": "Extension histogram and largest files",
+      "status": "skipped",
+      "rationale": "Know what languages/sizes are present before analysing.",
+      "summary": "skipped after abort decision",
+      "calls": []
+    },
+    {
+      "id": "s4_analysis",
+      "title": "Static code-quality analysis",
+      "tool_hint": "analyze_code",
+      "success_criteria": "files_analyzed > 0 with issue counts by category",
+      "status": "skipped",
+      "rationale": "Core of the audit: risky constructs, complexity, size, hygiene.",
+      "summary": "skipped after abort decision",
+      "calls": []
+    },
+    {
+      "id": "s5_metrics",
+      "title": "Quantify and normalise",
+      "tool_hint": "calculator",
+      "success_criteria": "issues_per_kloc, complex_function_pct, days_since_last_commit",
+      "status": "skipped",
+      "rationale": "Raw counts mislead; normalise per KLOC and compute staleness.",
+      "summary": "skipped after abort decision",
+      "calls": []
+    }
+  ],
+  "synthesis": {
+    "executive_summary": "No code analysis could be performed, so no quality conclusions are drawn.",
+    "findings": [],
+    "recommendations": [
+      "Fix the failure(s) listed under limitations and re-run."
+    ],
+    "limitations": [
+      "Fetch repository metadata: failed - metadata unavailable (HTTP 404 not found: https://api.github.com/repos/definitely-not-a-user-xyz/no-such-repo-404); it is optional for a code audit, so continue and take commit recency from the archive instead",
+      "Download source snapshot: failed - cannot obtain source: HTTP 404 not found: https://codeload.github.com/definitely-not-a-user-xyz/no-such-repo-404/zip/HEAD",
+      "Inventory files: skipped - skipped after abort decision",
+      "Static code-quality analysis: skipped - skipped after abort decision",
+      "Quantify and normalise: skipped - skipped after abort decision"
+    ],
+    "confidence": "low"
+  },
+  "failures": [
+    {
+      "step": "s1_metadata",
+      "tool": "github_repo_info",
+      "error": "HTTP 404 not found: https://api.github.com/repos/definitely-not-a-user-xyz/no-such-repo-404",
+      "kind": "not_found"
+    },
+    {
+      "step": "s2_download",
+      "tool": "github_download",
+      "error": "HTTP 404 not found: https://codeload.github.com/definitely-not-a-user-xyz/no-such-repo-404/zip/HEAD",
+      "kind": "not_found"
+    }
+  ],
+  "recoveries": [],
+  "metrics": {
+    "steps_total": 5,
+    "steps_done": 0,
+    "steps_failed": 2,
+    "tool_calls": 2,
+    "retries": 0,
+    "failed_calls": 2,
+    "tools_used": {
+      "github_repo_info": 1,
+      "github_download": 1
+    },
+    "wall_time_s": 0.34
+  }
+}
